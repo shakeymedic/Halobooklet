@@ -76,7 +76,7 @@ body {
 .gp-section { margin-bottom: 10mm; }
 .gp-title { font-size: 16pt; font-weight: 700; color: var(--blue-bg); margin-bottom: 4mm; display: flex; align-items: center; gap: 10px; }
 .gp-text { font-size: 12pt; line-height: 1.5; color: #444; }
-.gp-box { background: #fff3e0; padding: 20px; border-radius: 6px; border-left: 8px solid var(--red-bg); margin-top: auto; font-size: 11pt; color: #d84315; font-weight: bold; }
+.gp-box { background: #fff3e0; padding: 20px; border-radius: 6px; border-left: 8px solid var(--red-bg); margin-top: auto; font-size: 11pt; color: #bf360c; font-weight: bold; }
 
 /* Glossary Grid */
 .abbrev-grid {
