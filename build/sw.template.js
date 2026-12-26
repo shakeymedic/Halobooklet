@@ -12,16 +12,44 @@ self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('haloqrh-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
+// Only a real page or PDF from this site is saved or trusted: guest Wi-Fi and filters can answer with their own.
+const genuine = (res, isPdf) => res.status === 200 && res.type === 'basic' && !res.redirected
+  && (res.headers.get('content-type') || '').toLowerCase().includes(isPdf ? 'application/pdf' : 'text/html');
+
+// The saved copy of a page or the PDF. Links also work without ".html", as they do on the website.
+const saved = (req, name) => caches.match(req, { ignoreSearch: true }).then((r) => {
+  if (r) return r;
+  if (['', 'index', 'index.html'].includes(name)) return caches.match('./');
+  return PRECACHE.includes(`${name}.html`) ? caches.match(`${name}.html`) : undefined;
+});
+
+const unavailable = (isPdf) => new Response(`<!DOCTYPE html><html lang="en-GB"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Not available offline | HALO QRH (Adults)</title></head>
+<body style="font-family:system-ui,sans-serif;padding:24px;line-height:1.5"><h1>Not available offline</h1><p>${isPdf ? 'The PDF' : 'This page'} is not saved on this device. Connect to the internet and try again.</p><p><a href="./">Open the saved handbook</a></p></body></html>`,
+{ status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+
+// The PDF is saved after the pages, when a page asks for it, so a slow or failed download never stops the
+// handbook itself from being stored. It is tried again on the next page if it did not finish.
+let saving = null;
+function savePdf() {
+  saving = saving || caches.open(CACHE)
+    .then((c) => c.match(PDF).then((r) => r || fetch(PDF, { cache: 'reload' }).then((res) => (genuine(res, true) ? c.put(PDF, res) : undefined))))
+    .catch(() => {})
+    .then(() => { saving = null; });
+  return saving;
+}
+self.addEventListener('message', (e) => { if (e.data === 'save-pdf') e.waitUntil(savePdf()); });
+
 self.addEventListener('fetch', (e) => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
-  const isPage = req.mode === 'navigate' || req.url.endsWith('.html');
-  const isPdf = req.url.endsWith(PDF);
-  if (isPage || isPdf) {
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== location.origin) return;
+  const name = url.pathname.slice(new URL('./', location).pathname.length);
+  const isPdf = name === PDF;
+  if (req.mode === 'navigate' || name.endsWith('.html') || isPdf) {
     e.respondWith(fetch(req).then((res) => {
-      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
-      return res;
-    }).catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match(isPage ? './' : req))));
+      if (genuine(res, isPdf)) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); return res; }
+      return res.status === 200 ? saved(req, name).then((r) => r || res) : res;
+    }).catch(() => saved(req, name).then((r) => r || unavailable(isPdf))));
     return;
   }
   e.respondWith(caches.match(req).then((r) => r || fetch(req)));

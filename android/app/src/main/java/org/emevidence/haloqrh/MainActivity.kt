@@ -85,7 +85,6 @@ class MainActivity : ComponentActivity() {
         layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         setBackgroundColor(0xFFF3F5F8.toInt())
         settings.javaScriptEnabled = true
-        settings.domStorageEnabled = true
         settings.allowFileAccess = false
         settings.allowContentAccess = false
         settings.userAgentString = "${settings.userAgentString} HaloQrhApp/${BuildConfig.VERSION_NAME}"
@@ -140,10 +139,13 @@ class MainActivity : ComponentActivity() {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val url = request.url
             if (url.host == WebViewAssetLoader.DEFAULT_DOMAIN) {
+                // Only the bundled handbook opens in here
+                if (url.scheme != "https" || url.path?.startsWith("/assets/site/") != true) return true
                 if (isPdf(url)) { savePdf(); return true }
                 return false
             }
-            // Guideline links, email and anything else open in the phone's own apps
+            // Guideline links and email open in the phone's own apps; any other kind of link is ignored
+            if (url.scheme != "https" && url.scheme != "mailto") return true
             try {
                 startActivity(Intent(Intent.ACTION_VIEW, url).addCategory(Intent.CATEGORY_BROWSABLE))
             } catch (e: ActivityNotFoundException) {
