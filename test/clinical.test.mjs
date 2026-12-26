@@ -2,6 +2,7 @@
 // Finding IDs and sources are in docs/perplexity-clinical-fixes.md. A failure means the wording changed: check the source, then update both.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { parseHTML } from 'linkedom';
 import { read, serve, launch } from './helpers.mjs';
 
@@ -22,7 +23,7 @@ test('owner decisions: hysterotomy timing, chest drain site and no atropine afte
 test('C02, C03: hysterotomy bleeding and TXA', () => {
   const t = card('resuscitative-hysterotomy', 'action');
   assert.doesNotMatch(t, /Ignore bleeding|5iu/);
-  assert.match(t, /Oxytocin 5 units slow IV \(never rapid bolus\)/);
+  assert.match(t, /Oxytocin 5 units slow IV over at least 2 min \(never rapid bolus\)/);
   assert.match(t, /If haemorrhage suspected: TXA 1g IV over 10 min/);
   assert.match(t, /If bleeding \(recheck after ROSC\): compress uterus with two hands/);
 });
@@ -80,4 +81,18 @@ test('no printed booklet page overflows: anything past the bottom of a page is c
   const over = await page.evaluate(() => [...document.querySelectorAll('.page')]
     .map((p, i) => ({ page: i + 1, by: p.scrollHeight - p.clientHeight })).filter((p) => p.by > 1));
   assert.deepEqual(over, []);
+});
+
+test('C09, C12, C14, C16, C20, C25, C26: source-checked points added 26 Dec 2026', () => {
+  const html = readFileSync(new URL('../Index.html', import.meta.url), 'utf8');
+  assert.match(html, /Act before pulses are lost/);
+  assert.match(html, /NOT this landmark open technique/);
+  assert.match(html, /None\? STOP<\/strong> and reassess site, depth and diagnosis/);
+  assert.match(html, /usually &lt;500ml initially/);
+  assert.doesNotMatch(html, /10-15ml<\/span> of (SALINE|saline)/);
+  assert.match(html, /5-10ml<\/span> of (WATER|water)/);
+  assert.match(html, /BEFORE declaring/);
+  assert.match(html, /Do not pause\.<\/strong> Find the midline and cut/);
+  assert.doesNotMatch(html, /Feel for "clicks" or "hold up"/);
+  assert.match(html, /Remove BOUGIE\. Inflate cuff/);
 });
