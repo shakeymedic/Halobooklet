@@ -21,6 +21,12 @@ the pages disagree.
 npm ci
 npm run build                      # dist/
 npx playwright install chromium    # once
+npm test                           # checks the built website, offline use and security settings (needs Chromium)
 npm run pdf && npm run build       # refresh the PDF too
 npm run serve                      # preview dist/
 ```
+
+To use a browser you already have, set `CHROMIUM_PATH` to its location instead of installing Chromium.
+
+To read the booklet privately or offline, open `dist/booklet.html`, not `Index.html`: opening the raw `Index.html` in a
+browser fetches its font from Google. The website, the PDF and the app all use a local copy of the font.

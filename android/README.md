@@ -34,7 +34,8 @@ cd android && ./gradlew assembleDebug bundleRelease
    `keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000`
 3. **GitHub secrets** (repository → Settings → Secrets and variables → Actions):
    `HALO_KEYSTORE_BASE64` (output of `base64 -w0 upload.jks`), `HALO_KEYSTORE_PASSWORD`, `HALO_KEY_ALIAS`
-   (`upload`), `HALO_KEY_PASSWORD`. The next workflow run then produces a signed `app-release.aab`.
+   (`upload`), `HALO_KEY_PASSWORD`. The next workflow run on `main` then produces a signed `app-release.aab`
+   (pull requests and other branches never use the secrets, so their bundle is unsigned).
 4. **Play Console listing.** Create the app, opt in to Play App Signing, upload the `.aab`, and complete:
    store listing (title, short and full description, icon 512×512, at least 2 phone screenshots, feature
    graphic 1024×500), content rating questionnaire, target audience (adults), data safety form (the app

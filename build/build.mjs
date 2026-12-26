@@ -14,12 +14,27 @@ const dist = join(root, 'dist');
 const PDF_NAME = 'HALO-QRH-Adults.pdf';
 const SITE_URL = 'https://wmebemhaloqrh.netlify.app';
 
-const source = readFileSync(join(root, 'Index.html'), 'utf8');
+const source = readFileSync(join(root, 'Index.html'), 'utf8')
+  .replace(/target="_blank"(?! rel=)/g, 'target="_blank" rel="noopener noreferrer"');
 const { document } = parseHTML(source);
 
 const text = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const slugify = (s) => s.toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+// The booklet separates a label from its text with two non-breaking spaces. On a phone that glues the words into
+// one run too wide for the screen, so on the web pages the second one is an ordinary space, where a line can break.
+const webHtml = (el) => el.outerHTML.replace(/(?:&nbsp;|&#160;|\u00a0){2}/g, '&nbsp; ');
+
+// Other names people search for, by contents-page name. Used by the search box only; never shown.
+const ALIASES = {
+  'Resuscitative Hysterotomy': 'perimortem caesarean section',
+  'Chest Drain (Open)': 'thoracostomy intercostal drain',
+  'External Pacing': 'transcutaneous pacing',
+  'Subclavian Central Line': 'central venous catheter cvc',
+  'Severe Max-Fax Bleed': 'maxillofacial facial haemorrhage',
+  'LAST (Lipid Rescue)': 'local anaesthetic systemic toxicity',
+  'Surgical Airway (eFONA)': 'cricothyroidotomy cricothyrotomy front of neck access',
+};
 
 // ---------- read the booklet ----------
 const pages = [...document.querySelectorAll('.page')];
@@ -65,8 +80,8 @@ for (const g of groups) {
       slug: slugify(item.name),
       prepLabel: text(a.querySelector('h2')).replace(/^Page \d+:\s*/, ''),
       actionLabel: text(b.querySelector('h2')).replace(/^Page \d+:\s*/, ''),
-      prepHtml: a.outerHTML,
-      actionHtml: b.outerHTML,
+      prepHtml: webHtml(a),
+      actionHtml: webHtml(b),
       searchText: (text(a) + ' ' + text(b)).toLowerCase(),
     });
   }
@@ -74,8 +89,10 @@ for (const g of groups) {
 const procPages = new Set(procedures.flatMap((p) => p.pages));
 const otherProcPages = pages.filter((p, i) => p.querySelector('h1') && !p.classList.contains('debrief-page') && !procPages.has(i + 1));
 if (otherProcPages.length) throw new Error(`Procedure pages missing from the contents: ${otherProcPages.map((p) => text(p.querySelector('h1'))).join(', ')}`);
-const guideHtml = document.querySelector('.guide-page').outerHTML;
-const debriefHtml = document.querySelector('.debrief-page').outerHTML;
+for (const name of Object.keys(ALIASES)) if (!procedures.some((p) => p.name === name)) throw new Error(`Search names are listed for "${name}", which is not in the contents`);
+const guideHtml = webHtml(document.querySelector('.guide-page'));
+const debriefPage = document.querySelector('.debrief-page');
+const debriefHtml = webHtml(debriefPage);
 
 // ---------- output ----------
 rmSync(dist, { recursive: true, force: true });
@@ -179,7 +196,7 @@ ${body}
 <footer class="site-footer">
   <p><strong>Clinical disclaimer.</strong> These guides are cognitive aids for trained medical professionals. They do not replace clinical judgement. Guidelines are subject to change.</p>
   <p>${esc(edition)}, ${esc(version)}${reviewDue ? `. Review due ${esc(reviewDue)}` : ''}. Based on DAS, RCEM, FPHC and Resuscitation Council UK guidance.</p>
-  <p><a href="guide.html">How to use this guide</a> · <a href="booklet.html">Printable booklet</a> · <a href="https://emevidence.org" rel="noopener">EM Evidence</a> · Feedback: <a href="mailto:jake.turner@uhb.nhs.uk">jake.turner@uhb.nhs.uk</a></p>
+  <p><a href="guide.html">How to use this guide</a> · <a href="booklet.html">Printable booklet</a> · <a href="https://emevidence.org" rel="noopener">EM Evidence</a> · Feedback: <a href="mailto:hello@emevidence.org">hello@emevidence.org</a></p>
 </footer>
 <script src="assets/app.js"></script>
 </body>
@@ -192,7 +209,7 @@ const cards = groups.map((g) => `
     <h2 class="group-title" style="background:${g.colour};${g.darkText ? 'color:#000' : ''}">${esc(g.name)}</h2>
     <ul class="proc-list">
       ${procedures.filter((p) => p.group === g.name).map((p) => `
-      <li data-search="${esc(p.name.toLowerCase() + ' ' + p.searchText)}">
+      <li data-name="${esc(p.name + ' ' + (ALIASES[p.name] || ''))}" data-search="${esc(p.name.toLowerCase() + ' ' + p.searchText)}">
         <a class="proc-card" href="${p.slug}.html" style="--accent:${p.colour}">
           <span class="proc-name">${esc(p.name)}</span>
           ${p.trolley ? '<span class="trolley" title="Kit in the HALO trolley">🧰 HALO trolley</span>' : ''}
@@ -226,8 +243,8 @@ writeFileSync(join(dist, 'index.html'), layout({
 ${cards}
 <section class="group extras">
   <ul class="proc-list">
-    <li><a class="proc-card" href="debrief.html" style="--accent:#2e7d32"><span class="proc-name">STOP 5 Hot Debrief</span><span class="proc-sub">After the event, before the team disperses</span></a></li>
-    <li><a class="proc-card" href="booklet.html" style="--accent:#333"><span class="proc-name">Full printable booklet</span><span class="proc-sub">All ${pages.length} A4 pages, as printed</span></a></li>
+    <li data-name="STOP 5 Hot Debrief" data-search="${esc(text(debriefPage))}"><a class="proc-card" href="debrief.html" style="--accent:#2e7d32"><span class="proc-name">STOP 5 Hot Debrief</span><span class="proc-sub">After the event, before the team disperses</span></a></li>
+    <li data-no-search><a class="proc-card" href="booklet.html" style="--accent:#333"><span class="proc-name">Full printable booklet</span><span class="proc-sub">All ${pages.length} A4 pages, as printed</span></a></li>
   </ul>
 </section>`,
 }));
@@ -271,12 +288,22 @@ writeFileSync(join(dist, 'debrief.html'), layout({
   body: `<nav class="crumbs"><a href="./">All procedures</a></nav><section class="sheet">${debriefHtml}</section>`,
 }));
 
-// Printable booklet: the master file, with local fonts and a way back to the website.
+// Printable booklet: the master file, with local fonts and a way back to the website. Its inline scripts are
+// swapped for assets/app.js, which has the accessible tick-boxes, because netlify.toml only allows script files.
+const PRINT_BUTTON = '<button class="print-btn" onclick="window.print()">';
 const booklet = source
   .replace(/<link rel="preconnect"[^>]*>\s*/g, '')
   .replace(/<link href="https:\/\/fonts\.googleapis\.com[^>]*>/, '<link rel="stylesheet" href="assets/fonts.css">')
-  .replace('<button class="print-btn"', `<a class="print-btn back-btn" href="./" style="right:auto;left:20px;text-decoration:none">← HALO QRH home</a>\n    <button class="print-btn"`)
-  .replace('</head>', '<link rel="icon" type="image/png" href="icons/icon-192.png">\n<style>@media print{.back-btn{display:none!important}}</style>\n</head>');
+  .replace(new RegExp(`${PRINT_BUTTON.replace(/[()]/g, '\\$&')}(.*?)</button>`), `<div class="booklet-bar"><a class="print-btn" href="./">← HALO QRH home</a><button type="button" class="print-btn" data-print="${pdfSize ? PDF_NAME : ''}">$1</button></div>`)
+  .replace(/<script>[\s\S]*?<\/script>/, '<script src="assets/app.js"></script>')
+  .replace('</head>', `<link rel="icon" type="image/png" href="icons/icon-192.png">
+<style>
+.booklet-bar{position:fixed;top:20px;left:20px;right:20px;z-index:9999;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;pointer-events:none}
+.booklet-bar .print-btn{position:static;pointer-events:auto;text-decoration:none}
+@media print{.booklet-bar{display:none}}
+</style>
+</head>`);
+if (!booklet.includes('data-print=') || /<script>|\sonclick=/.test(booklet)) throw new Error('The print button or script in Index.html has changed: update the booklet section of build/build.mjs to match.');
 writeFileSync(join(dist, 'booklet.html'), booklet);
 
 // PWA manifest and offline service worker.
@@ -307,6 +334,7 @@ const walkDist = (d) => readdirSync(join(dist, d)).forEach((f) => {
 walkDist('');
 const cacheId = createHash('sha256');
 precache.sort().forEach((p) => cacheId.update(p).update(readFileSync(join(dist, p))));
+if (pdfSize) cacheId.update(readFileSync(join(dist, PDF_NAME))); // a new PDF must replace the one saved for offline use
 const sw = readFileSync(join(root, 'build', 'sw.template.js'), 'utf8')
   .replace('__CACHE__', `haloqrh-${cacheId.digest('hex').slice(0, 12)}`)
   .replace('__PRECACHE__', JSON.stringify(['./', ...precache.filter((p) => p !== 'index.html')], null, 1))
