@@ -96,3 +96,13 @@ test('C09, C12, C14, C16, C20, C25, C26: source-checked points added 26 Dec 2026
   assert.doesNotMatch(html, /Feel for "clicks" or "hold up"/);
   assert.match(html, /Remove BOUGIE\. Inflate cuff/);
 });
+
+test('Gemini check 30 Dec 2026: high-confidence source-checked changes', () => {
+  assert.match(card('last', 'prepare'), /Propofol is NOT a substitute for Intralipid/);                // Association of Anaesthetists QRH 3-10
+  assert.match(card('subclavian-central-line', 'prepare'), /Ultrasound \(sterile probe cover \+ gel\) \+ manometry tubing/);
+  assert.match(card('escharotomy', 'prepare'), /> 30 cmH₂O/);
+  assert.match(card('severe-max-fax-bleed', 'prepare'), /inflate with AIR/);                           // RCEMLearning nasal packing
+  assert.match(card('emergency-breech-delivery', 'action'), /Rotate 180 degrees, back kept anterior/); // OAA QRH 3-2
+  const all = ['resuscitative-thoracotomy', 'escharotomy', 'last'].flatMap(both).join(' ');
+  assert.doesNotMatch(all, /\bQE\b|WMAS|MAJORS DRUG CUPBOARD/);                                       // EM Evidence branding: no local West Midlands text
+});
