@@ -20,7 +20,7 @@
   // Hyphens and apostrophes are ignored, so "maxfax" finds "Max-Fax"; matches on a name are listed first.
   var q = document.getElementById('q');
   if (q) {
-    var plain = function (s) { return s.toLowerCase().replace(/[-\u2010\u2011'\u2019]/g, ''); };
+    var plain = function (s) { return s.toLowerCase().replace(/[-\u2010\u2011\u2013\u2014'\u2019]/g, ''); };
     var items = Array.prototype.slice.call(document.querySelectorAll('[data-search]')).map(function (li) {
       return { li: li, list: li.parentNode, name: plain(li.getAttribute('data-name')), all: plain(li.getAttribute('data-search')) };
     });
@@ -34,7 +34,8 @@
       var named = [];
       var others = [];
       items.forEach(function (item) {
-        var ok = has(item.all) || has(item.name);
+        // Other names and card text together, so "cvc wire" or "cricothyroidotomy bougie" finds the card.
+        var ok = has(item.all + ' ' + item.name);
         item.li.hidden = !ok;
         if (ok) shown++;
         (terms.length && has(item.name) ? named : others).push(item);

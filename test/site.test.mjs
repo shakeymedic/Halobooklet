@@ -87,6 +87,9 @@ test('B03: search ignores hyphens, knows other names, includes STOP 5 and lists 
   const debrief = await search('debrief');
   assert.equal(debrief[0], 'STOP 5 Hot Debrief');
   assert.ok(debrief.includes('Resuscitative Thoracotomy'));
+  assert.equal((await search('pmcs oxytocin'))[0], 'Resuscitative Hysterotomy', 'another name and card text together');
+  assert.equal((await search('ocs'))[0], 'Lateral Canthotomy');
+  assert.equal((await search('epistaxis'))[0], 'Severe Max-Fax Bleed');
   assert.deepEqual(await search('zzzz'), []);
   assert.ok(await page.isVisible('#no-results'));
   assert.deepEqual(await search(''), all, 'clearing the search restores the original order');
@@ -163,6 +166,9 @@ test('B09: booklet Home and Print do not overlap, print on the web and open the 
   assert.equal(await page.evaluate(() => window.printed), true);
   await page.emulateMedia({ media: 'print' });
   assert.equal(await page.locator('.print-btn').filter({ visible: true }).count(), 0, 'controls are not printed');
+  const card = await open(t, 'last.html');
+  await card.emulateMedia({ media: 'print' });
+  assert.ok(await card.isVisible('.adult-strip'), 'a printed card still says it is for adults');
 
   const app = await open(t, 'booklet.html', { userAgent: APP_UA });
   const request = app.waitForRequest(/HALO-QRH-Adults\.pdf$/, { timeout: 5000 });

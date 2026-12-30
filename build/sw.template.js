@@ -3,6 +3,7 @@
 const CACHE = '__CACHE__';
 const PRECACHE = __PRECACHE__;
 const PDF = '__PDF__';
+const NET_WAIT_MS = 4000;   // how long a page waits for the network before the saved copy is shown
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
@@ -46,10 +47,20 @@ self.addEventListener('fetch', (e) => {
   const name = url.pathname.slice(new URL('./', location).pathname.length);
   const isPdf = name === PDF;
   if (req.mode === 'navigate' || name.endsWith('.html') || isPdf) {
-    e.respondWith(fetch(req).then((res) => {
-      if (genuine(res, isPdf)) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); return res; }
-      return res.status === 200 ? saved(req, name).then((r) => r || res) : res;
-    }).catch(() => saved(req, name).then((r) => r || unavailable(isPdf))));
+    // Anything that is not a genuine page (a filter's 403, a proxy's 502, a guest Wi-Fi sign-in page) gives the
+    // saved copy where there is one. On weak hospital Wi-Fi a fetch can hang for a minute: after NET_WAIT_MS the
+    // saved copy is shown, and the network answer still refreshes the cache in the background.
+    const net = fetch(req).then((res) => {
+      if (genuine(res, isPdf)) { const copy = res.clone(); return caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {}).then(() => res); }
+      return saved(req, name).then((r) => r || res);
+    }).catch(() => saved(req, name).then((r) => r || unavailable(isPdf)));
+    e.waitUntil(net.catch(() => {}));
+    e.respondWith(new Promise((resolve) => {
+      let done = false;
+      const finish = (r) => { if (!done && r) { done = true; resolve(r); } };
+      net.then(finish, () => finish(unavailable(isPdf)));
+      setTimeout(() => { saved(req, name).then(finish).catch(() => {}); }, NET_WAIT_MS);
+    }));
     return;
   }
   e.respondWith(caches.match(req).then((r) => r || fetch(req)));

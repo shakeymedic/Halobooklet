@@ -106,3 +106,16 @@ test('Security 6: a sign-in page sent in place of the PDF or a card does not rep
   assert.deepEqual(await cached(page, PDF), saved);
   assert.match((await cached(page, 'last.html')).type, /text\/html/);
 });
+
+test('a filter\'s error page or a hanging network gives the saved card, not an error', async (t) => {
+  const { site, page } = await install(t);
+  await page.goto(`${site.url}/last.html`);
+  site.overrides['/last.html'] = () => ({ type: 'text/html', body: '<h1>403 Blocked by web filter</h1>', status: 403 });
+  await page.goto(`${site.url}/last.html`);
+  assert.ok(await page.isVisible('#tab-action'), 'saved card shown in place of a 403 page');
+  site.overrides['/last.html'] = () => ({ hang: true });
+  const start = Date.now();
+  await page.goto(`${site.url}/last.html`, { timeout: 15000 });
+  assert.ok(await page.isVisible('#tab-action'), 'saved card shown when the network hangs');
+  assert.ok(Date.now() - start < 10000, 'no long wait for a hanging network');
+});
