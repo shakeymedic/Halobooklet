@@ -27,12 +27,13 @@ const webHtml = (el) => el.outerHTML.replace(/(?:&nbsp;|&#160;|\u00a0){2}/g, '&n
 
 // Other names people search for, by contents-page name. Used by the search box only; never shown.
 const ALIASES = {
-  'Resuscitative Hysterotomy': 'perimortem caesarean section',
+  'Resuscitative Hysterotomy': 'perimortem caesarean section pmcs',
   'Chest Drain (Open)': 'thoracostomy intercostal drain',
   'External Pacing': 'transcutaneous pacing',
   'Subclavian Central Line': 'central venous catheter cvc',
-  'Severe Max-Fax Bleed': 'maxillofacial facial haemorrhage',
+  'Severe Max-Fax Bleed': 'maxillofacial facial haemorrhage epistaxis nosebleed',
   'LAST (Lipid Rescue)': 'local anaesthetic systemic toxicity',
+  'Lateral Canthotomy': 'orbital compartment syndrome ocs retrobulbar haemorrhage',
   'Surgical Airway (eFONA)': 'cricothyroidotomy cricothyrotomy front of neck access',
 };
 

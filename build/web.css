@@ -126,7 +126,8 @@ main { max-width: 1080px; margin: 0 auto; padding: 16px; }
 .in-app .appbar-pdf { display: none; }
 
 @media print {
-  .appbar, .adult-strip, .tabs, .pager, .crumbs, .site-footer, .search, .hero-actions { display: none !important; }
+  /* The "Adults only" strip and the footer (version, disclaimer) stay on a printed card. */
+  .appbar, .tabs, .pager, .crumbs, .search, .hero-actions { display: none !important; }
   .sheet[hidden] { display: block !important; }
   body.web { background: #fff; }
 }

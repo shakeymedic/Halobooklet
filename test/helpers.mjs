@@ -33,7 +33,8 @@ export async function serve() {
     const file = join(dist, path);
     if (overrides[path]) {
       const o = overrides[path]();
-      res.writeHead(200, { ...headers, 'Content-Type': o.type });
+      if (o.hang) return;   // never answers, like a stalled hospital Wi-Fi connection
+      res.writeHead(o.status || 200, { ...headers, 'Content-Type': o.type });
       return res.end(o.body);
     }
     if (!existsSync(file) || statSync(file).isDirectory()) { res.writeHead(404, headers); return res.end('Not found'); }
