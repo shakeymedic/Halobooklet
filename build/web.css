@@ -36,7 +36,6 @@ main { max-width: 1080px; margin: 0 auto; padding: 16px; }
 .search input { width: 100%; font: inherit; font-size: 17px; padding: 13px 14px; border: 2px solid #c9ced6; border-radius: 10px; background: #fff; }
 .search input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(13,71,161,.15); }
 #no-results { color: var(--muted); margin: 10px 2px; }
-.key { color: var(--muted); font-size: 13px; margin: 6px 2px 0; }
 
 .group { margin-top: 18px; }
 .group-title { display: inline-block; margin: 0 0 8px; color: #fff; font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .6px; padding: 4px 10px; border-radius: 4px; }
@@ -46,7 +45,6 @@ main { max-width: 1080px; margin: 0 auto; padding: 16px; }
 .proc-card:hover, .proc-card:focus-visible { box-shadow: 0 3px 10px rgba(0,0,0,.14); }
 .proc-name { font-weight: 800; font-size: 17px; }
 .proc-sub { color: var(--muted); font-size: 14px; }
-.trolley { align-self: flex-start; font-size: 12px; font-weight: 700; background: #f1f1f1; border-radius: 4px; padding: 1px 6px; }
 .extras { margin-top: 24px; }
 
 /* Procedure pages */
@@ -70,7 +68,6 @@ main { max-width: 1080px; margin: 0 auto; padding: 16px; }
 .web .main-header { min-height: 0; padding: 10px 12px; }
 .web .main-header h1 { font-size: clamp(18px, 4.8vw, 24px); line-height: 1.1; }
 .web .main-header h2 { font-size: 13px; }
-.web .halo-badge { font-size: 12px; margin-top: 6px; }
 .web .logo-img { display: none; }
 .web .wt-grid { flex-direction: column; gap: 12px; }
 .web .wt-col { width: auto; gap: 12px; }

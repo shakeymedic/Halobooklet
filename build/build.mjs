@@ -56,11 +56,10 @@ const groups = [...document.querySelectorAll('.toc-group')].map((g) => {
     darkText: /color:\s*black/.test(header.getAttribute('style') || ''),
     items: [...g.querySelectorAll('.toc-item')].map((li) => {
       const [nameSpan, pgSpan] = [...li.children].filter((c) => c.tagName === 'SPAN');
-      const trolley = !!li.querySelector('.toc-icon');
       const name = text(nameSpan).replace('🧰', '').trim();
       const m = text(pgSpan).match(/(\d+)\s*-\s*(\d+)/);
       if (!m) throw new Error(`No page numbers for contents item "${name}"`);
-      return { name, trolley, pages: [Number(m[1]), Number(m[2])] };
+      return { name, pages: [Number(m[1]), Number(m[2])] };
     }),
   };
 });
@@ -213,7 +212,6 @@ const cards = groups.map((g) => `
       <li data-name="${esc(p.name + ' ' + (ALIASES[p.name] || ''))}" data-search="${esc(p.name.toLowerCase() + ' ' + p.searchText)}">
         <a class="proc-card" href="${p.slug}.html" style="--accent:${p.colour}">
           <span class="proc-name">${esc(p.name)}</span>
-          ${p.trolley ? '<span class="trolley" title="Kit in the HALO trolley">🧰 HALO trolley</span>' : ''}
           <span class="proc-sub">${esc(p.actionLabel)}</span>
         </a>
       </li>`).join('')}
@@ -240,7 +238,6 @@ writeFileSync(join(dist, 'index.html'), layout({
   <input id="q" type="search" placeholder="Search procedures, drugs or kit" autocomplete="off">
   <p id="no-results" hidden>No procedure matches that search.</p>
 </div>
-<p class="key">🧰 = kit located in the HALO trolley</p>
 ${cards}
 <section class="group extras">
   <ul class="proc-list">
