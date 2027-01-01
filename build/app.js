@@ -95,6 +95,113 @@
     });
   });
 
+  // "3 of 9 got" above each card's tick-boxes, with Reset, so the person fetching kit can see what is left
+  document.querySelectorAll('.web .sheet').forEach(function (sheet) {
+    var boxes = Array.prototype.slice.call(sheet.querySelectorAll('.checklist-item .checkbox'));
+    if (!boxes.length) return;
+    var bar = document.createElement('div');
+    bar.className = 'got-bar';
+    bar.setAttribute('role', 'status');
+    var label = document.createElement('span');
+    var reset = document.createElement('button');
+    reset.type = 'button';
+    reset.className = 'got-reset';
+    reset.textContent = 'Reset';
+    bar.appendChild(label);
+    bar.appendChild(reset);
+    var first = boxes[0].closest('.checklist-item');
+    var host = first.closest('.section') || first.parentNode;
+    host.parentNode.insertBefore(bar, host);
+    function count() {
+      var n = boxes.filter(function (b) { return b.classList.contains('checked'); }).length;
+      label.textContent = n + ' of ' + boxes.length + ' got';
+      bar.classList.toggle('all', n === boxes.length);
+      reset.hidden = n === 0;
+    }
+    reset.addEventListener('click', function () {
+      boxes.forEach(function (b) {
+        b.classList.remove('checked');
+        var item = b.closest('.checklist-item');
+        if (item) item.setAttribute('aria-checked', 'false');
+      });
+      count();
+    });
+    // The box's own handler runs first (it is on the item), so the count is already right when this runs
+    sheet.addEventListener('click', function (e) { if (e.target.closest('.checklist-item')) count(); });
+    sheet.addEventListener('keydown', function (e) { if (e.target.closest('.checklist-item')) count(); });
+    count();
+  });
+
+  // Read aloud: the Action card one step (one numbered section) at a time, in large text, with Next and Back at
+  // the bottom. It shows the card's own sections, so it can never say anything the card does not.
+  var actionSheet = document.getElementById('action');
+  var steps = actionSheet ? Array.prototype.slice.call(actionSheet.querySelectorAll('.section')) : [];
+  if (steps.length > 1) {
+    var title = (document.querySelector('.web h1') || {}).textContent || document.title;
+    var open = document.createElement('button');
+    open.type = 'button';
+    open.className = 'ra-open';
+    open.innerHTML = '<span aria-hidden="true">▶</span> Read aloud, one step at a time';
+    actionSheet.insertBefore(open, actionSheet.firstChild);
+    var closeReader = null;
+    window.addEventListener('popstate', function () { if (closeReader) closeReader(); });
+    open.addEventListener('click', function () {
+      var i = 0;
+      var lock = null;
+      var box = document.createElement('div');
+      box.className = 'ra';
+      box.setAttribute('role', 'dialog');
+      box.setAttribute('aria-modal', 'true');
+      box.setAttribute('aria-label', 'Read aloud: ' + title);
+      box.innerHTML = '<div class="ra-top"><span class="ra-where" aria-live="polite"></span><button type="button" class="ra-close">Close</button></div>' +
+        '<div class="ra-body"></div>' +
+        '<div class="ra-nav"><button type="button" class="ra-back">Back</button><button type="button" class="ra-next">Next</button></div>';
+      var where = box.querySelector('.ra-where'), body = box.querySelector('.ra-body');
+      var back = box.querySelector('.ra-back'), next = box.querySelector('.ra-next'), close = box.querySelector('.ra-close');
+      function draw() {
+        body.innerHTML = '';
+        var step = steps[i].cloneNode(true);
+        step.querySelectorAll('[id]').forEach(function (el) { el.removeAttribute('id'); });
+        body.appendChild(step);
+        body.scrollTop = 0;
+        where.textContent = title.trim() + ': step ' + (i + 1) + ' of ' + steps.length;
+        back.disabled = i === 0;
+        next.textContent = i === steps.length - 1 ? 'Done' : 'Next';
+      }
+      function go(d) {
+        if (i + d >= steps.length) { shut(); return; }
+        i = Math.max(0, i + d);
+        draw();
+      }
+      closeReader = function () {
+        closeReader = null;
+        box.remove();
+        document.documentElement.classList.remove('ra-on');
+        document.removeEventListener('keydown', keys);
+        if (lock) { lock.release().catch(function () {}); lock = null; }
+        open.focus({ preventScroll: true });
+      };
+      function shut() { if (closeReader) { closeReader(); history.back(); } }
+      function keys(e) {
+        if (e.key === 'Escape') shut();
+        else if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(1); }
+        else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(-1); }
+      }
+      back.addEventListener('click', function () { go(-1); });
+      next.addEventListener('click', function () { go(1); });
+      close.addEventListener('click', shut);
+      document.addEventListener('keydown', keys);
+      document.body.appendChild(box);
+      document.documentElement.classList.add('ra-on');
+      // Keep the screen on while someone reads (where the browser allows it)
+      if (navigator.wakeLock && navigator.wakeLock.request) navigator.wakeLock.request('screen').then(function (l) { lock = l; }, function () {});
+      history.scrollRestoration = 'manual';
+      history.pushState({ reader: true }, '');
+      draw();
+      next.focus();
+    });
+  }
+
   // Diagrams: tap (or press Enter or Space) to open full size, so multi-panel figures can be panned and read
   // on a phone. Opening adds a history entry, so Back closes the diagram rather than leaving the procedure.
   var closeViewer = null;

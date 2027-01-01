@@ -185,3 +185,51 @@ test('Security 3: every page works under the Content-Security-Policy in netlify.
     await page.context().close();
   }
 });
+
+test('UX wave 1: every card has a read-aloud mode that steps through its own Action sections', async (t) => {
+  const page = await open(t, 'index.html', phone);
+  for (const slug of slugs) {
+    await page.goto(`${site.url}/${slug}.html#action`);
+    const sections = await page.locator('#action .section').count();
+    await page.click('.ra-open');
+    assert.ok(await page.isVisible('.ra'), `${slug}: reader opens`);
+    assert.match(await page.textContent('.ra-where'), new RegExp(`step 1 of ${sections}$`));
+    const first = await page.textContent('.ra-body');
+    const card = await page.locator('#action .section').first().textContent();
+    assert.equal(first.replace(/\s+/g, ' ').trim(), card.replace(/\s+/g, ' ').trim(), `${slug}: step 1 is the card's first section`);
+    const next = await page.evaluate(() => { const r = document.querySelector('.ra-next').getBoundingClientRect(); return { h: r.height, b: r.bottom, vh: innerHeight }; });
+    assert.ok(next.h >= 56 && next.b <= next.vh, `${slug}: Next is large and on screen`);
+    for (let i = 1; i < sections; i++) await page.click('.ra-next');
+    assert.match(await page.textContent('.ra-next'), /Done/);
+    await page.click('.ra-next');
+    assert.ok(!(await page.isVisible('.ra')), `${slug}: Done closes the reader`);
+    assert.ok(page.url().endsWith(`${slug}.html#action`), `${slug}: still on the card`);
+  }
+  assert.deepEqual(page.problems, []);
+});
+
+test('UX wave 1: Back and Escape close the reader without leaving the card', async (t) => {
+  const page = await open(t, 'chest-drain.html#action', phone);
+  await page.click('.ra-open');
+  await page.goBack();
+  assert.ok(!(await page.isVisible('.ra')));
+  assert.ok(page.url().endsWith('chest-drain.html#action'));
+  await page.click('.ra-open');
+  await page.keyboard.press('ArrowRight');
+  assert.match(await page.textContent('.ra-where'), /step 2 of/);
+  await page.keyboard.press('Escape');
+  assert.ok(!(await page.isVisible('.ra')));
+});
+
+test('UX wave 1: the tick counter follows the boxes and Reset clears them', async (t) => {
+  const page = await open(t, 'chest-drain.html', phone);
+  const total = await page.locator('#prepare .checklist-item .checkbox').count();
+  assert.match(await page.textContent('#prepare .got-bar'), new RegExp(`0 of ${total} got`));
+  assert.ok(!(await page.isVisible('#prepare .got-reset')));
+  await page.locator('#prepare .checklist-item').nth(0).click();
+  await page.locator('#prepare .checklist-item').nth(1).click();
+  assert.match(await page.textContent('#prepare .got-bar'), new RegExp(`2 of ${total} got`));
+  await page.click('#prepare .got-reset');
+  assert.match(await page.textContent('#prepare .got-bar'), new RegExp(`0 of ${total} got`));
+  assert.equal(await page.locator('#prepare .checklist-item[aria-checked="true"]').count(), 0);
+});
