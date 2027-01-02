@@ -197,6 +197,7 @@ ${body}
   <p><strong>Clinical disclaimer.</strong> These guides are cognitive aids for trained medical professionals. They do not replace clinical judgement. Guidelines are subject to change.</p>
   <p>${esc(edition)}, ${esc(version)}${reviewDue ? `. Review due ${esc(reviewDue)}` : ''}. Based on DAS, RCEM, FPHC and Resuscitation Council UK guidance.</p>
   <p><a href="guide.html">How to use this guide</a> · <a href="booklet.html">Printable booklet</a> · <a href="https://emevidence.org" rel="noopener">EM Evidence</a> · Feedback: <a href="mailto:hello@emevidence.org">hello@emevidence.org</a></p>
+  <p>EM Evidence is run by West Midlands Evidence Based Emergency Medicine Ltd, a company registered in England and Wales, company number 16644703, registered office 128 City Road, London, EC1V 2NX.</p>
 </footer>
 <script src="assets/app.js"></script>
 </body>
